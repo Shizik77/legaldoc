@@ -1,0 +1,109 @@
+# Стек для Docker Swarm (кластер из одного узла на защите, на фирме — несколько узлов).
+# Отличия от docker-compose.yml: нет depends_on/container_name/healthcheck,
+# вместо них — deploy (реплики, политика перезапуска, ограничения размещения),
+# а сеть — overlay (требование Swarm для сервисов, см. 3.2 отчёта).
+version: "3.8"
+
+services:
+  app:
+    image: localhost:5000/legaldoc-app:latest
+    build: .
+    ports:
+      - "8080:5000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-legaldoc}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-legaldoc}
+      STORAGE_TYPE: minio
+      MINIO_ENDPOINT: storage:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: legal-documents
+      SECRET_KEY: ${SECRET_KEY:-change-me-secret-key}
+    networks:
+      - legalnet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      update_config:
+        parallelism: 1
+        order: start-first
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-legaldoc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-legaldoc}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - legalnet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.role == manager
+
+  storage:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - miniodata:/data
+    ports:
+      - "9001:9001"
+    networks:
+      - legalnet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.role == manager
+
+  registry:
+    image: registry:2
+    volumes:
+      - registrydata:/var/lib/registry
+    ports:
+      - "5000:5000"
+    networks:
+      - legalnet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.role == manager
+
+  adminer:
+    image: adminer:4
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "8081:8080"
+    networks:
+      - legalnet
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.role == manager
+
+volumes:
+  pgdata:
+  miniodata:
+  registrydata:
+
+networks:
+  legalnet:
+    driver: overlay
+    attachable: true

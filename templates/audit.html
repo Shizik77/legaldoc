@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Журнал аудита</h1>
+<table>
+  <tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Документ (ID)</th></tr>
+  {% for e in entries %}
+  <tr><td>{{ e.created_at }}</td><td>{{ e.user.username }}</td><td>{{ e.action }}</td><td>{{ e.document_id or '—' }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

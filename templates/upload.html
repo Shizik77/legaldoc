@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Загрузка документа</h1>
+<form method="post" enctype="multipart/form-data">
+  <label>Название <input name="title" placeholder="Если пусто — имя файла"></label>
+  <label>Категория
+    <select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+  </label>
+  <label>Уровень конфиденциальности
+    <select name="level">{% for l in levels %}<option>{{ l }}</option>{% endfor %}</select>
+  </label>
+  <label>Файл <input name="file" type="file" required></label>
+  <button type="submit">Загрузить</button>
+</form>
+{% endblock %}

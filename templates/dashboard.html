@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Главная</h1>
+<p>Всего доступных вам документов: <strong>{{ total }}</strong></p>
+<table>
+  <tr><th>Категория</th><th>Количество</th></tr>
+  {% for cat, n in stats.items() %}
+  <tr><td>{{ cat }}</td><td>{{ n }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
